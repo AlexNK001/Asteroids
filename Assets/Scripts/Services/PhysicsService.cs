@@ -11,14 +11,16 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
     private readonly List<PhysicBody> _bodies = new();
     private readonly List<(PhysicBody, PhysicBody)> _overlapBodies = new();
+    private readonly Data _data;
 
     [Inject]
-    public PhysicsService(SignalBus signalBus, Config config, Ship ship, CollisionService collisionService)
+    public PhysicsService(SignalBus signalBus, Config config, Ship ship, CollisionService collisionService, Data data)
     {
         _bodies.Add(ship); //убрать
         _signalBus = signalBus;
         _config = config.FieldBoundary;
         _collisionService = collisionService;
+        _data = data;
         Subscribe();
     }
 
@@ -96,6 +98,9 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
     public void Tick()
     {
+        if (_data.IsPlaying == false)
+            return;
+
         foreach (var element in _bodies)
         {
             element.Move(Time.deltaTime);
@@ -104,6 +109,9 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
     public void FixedTick()
     {
+        if (_data.IsPlaying == false)
+            return;
+
         for (int i = 0; i < _bodies.Count; i++)
         {
             WrapWithinBoundaries(_bodies[i]);
@@ -121,6 +129,7 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
                 {
                     _collisionService.Handle(first, second);
                     _overlapBodies.Add((first, second));
+                    // Debug.Log($"Add {first} and {second}");
                 }
             }
         }
@@ -131,6 +140,7 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
             if (HasOverlap(bodyPair.Item1, bodyPair.Item2) == false)
             {
+                // Debug.Log($"Remove {bodyPair.Item1} {bodyPair.Item2}");
                 _overlapBodies.RemoveAt(i);
             }
         }

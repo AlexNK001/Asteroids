@@ -57,15 +57,23 @@ public class CollisionService
     private void HandleShipSmallAsteroid(PhysicBody ship, PhysicBody smallAsteroid)
     {
         _signalBus.Fire<ShipTakeDamagedSignal>();
+        ResolveCollision(ship, smallAsteroid);
     }
 
-    private void HandleShipRocket(PhysicBody ship, PhysicBody rocket) { }
+    private void HandleShipRocket(PhysicBody ship, PhysicBody rocket)
+    {
+        //???
+    }
 
-    private void HandleShipLaser(PhysicBody ship, PhysicBody laser) { }
+    private void HandleShipLaser(PhysicBody ship, PhysicBody laser)
+    {
+        //???
+    }
 
     private void HandleShipUfo(PhysicBody ship, PhysicBody ufo)
     {
         _signalBus.Fire<ShipTakeDamagedSignal>();
+        ResolveCollision(ship, ufo);
     }
 
     private void HandleBigAsteroidBigAsteroid(PhysicBody firstBigAsteroid, PhysicBody SecondBigAsteroid)
@@ -73,7 +81,10 @@ public class CollisionService
         ResolveCollision(firstBigAsteroid, SecondBigAsteroid);
     }
 
-    private void HandleBigAsteroidSmallAsteroid(PhysicBody bigAsteroid, PhysicBody smallAsteroid) { }
+    private void HandleBigAsteroidSmallAsteroid(PhysicBody bigAsteroid, PhysicBody smallAsteroid)
+    {
+        //???
+    }
 
     private void HandleBigAsteroidRocket(PhysicBody bigAsteroid, PhysicBody rocket)
     {
@@ -82,11 +93,20 @@ public class CollisionService
         _signalBus.Fire(new BodyReleaseSignal(bigAsteroid));
     }
 
-    private void HandleBigAsteroidLaser(PhysicBody bigAsteroid, PhysicBody laser) { }
+    private void HandleBigAsteroidLaser(PhysicBody bigAsteroid, PhysicBody laser)
+    {
+        //???
+    }
 
-    private void HandleBigAsteroidUfo(PhysicBody bigAsteroid, PhysicBody ufo) { }
+    private void HandleBigAsteroidUfo(PhysicBody bigAsteroid, PhysicBody ufo)
+    {
+        ResolveCollision(bigAsteroid, ufo);
+    }
 
-    private void HandleSmallAsteroidSmallAsteroid(PhysicBody firstSmall, PhysicBody secondSmall) { }
+    private void HandleSmallAsteroidSmallAsteroid(PhysicBody firstSmall, PhysicBody secondSmall)
+    {
+        //???
+    }
 
     private void HandleSmallAsteroidRocket(PhysicBody smallAsteroid, PhysicBody rocket)
     {
@@ -114,7 +134,10 @@ public class CollisionService
 
     private void HandleLaserUfo(PhysicBody laser, PhysicBody ufo) { }
 
-    private void HandleUfoUfo(PhysicBody firstUfo, PhysicBody secondUfo) { }
+    private void HandleUfoUfo(PhysicBody firstUfo, PhysicBody secondUfo)
+    {
+        ResolveCollision(firstUfo, secondUfo);
+    }
     
     private void ResolveCollision(PhysicBody first, PhysicBody second)
     {

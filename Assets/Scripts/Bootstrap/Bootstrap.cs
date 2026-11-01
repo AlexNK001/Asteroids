@@ -22,6 +22,7 @@ public class Bootstrap : MonoInstaller
     {
         SignalBusInstaller.Install(Container);
         DeclareSignals();
+        
         BindConfig();
         
         Container.Bind<Ship>().FromInstance(_ship).AsSingle().NonLazy();
@@ -32,8 +33,12 @@ public class Bootstrap : MonoInstaller
         
         BindViewModel();
         BindView();
+        
         Container.Bind<CustomScanner>().AsSingle().NonLazy();
         Container.Bind<Resolver>().AsSingle().NonLazy();
+        
+        Container.Bind<Data>().AsSingle().NonLazy();
+        Container.Bind<InputKeys>().AsSingle().NonLazy();
     }
 
     private void BindViewModel()
@@ -48,19 +53,21 @@ public class Bootstrap : MonoInstaller
         Container.Bind<UserInput>().FromInstance(_userInput).AsSingle().NonLazy();
     }
 
-    [ContextMenu(nameof(RefreshConfig))]
-    private void RefreshConfig()
+    [ContextMenu(nameof(WriteDefaltConfig))]
+    private void WriteDefaltConfig()
     {
          JsonReader reader = new JsonReader();
-         Config config = reader.Read();
-         reader.Write(config);
+         reader.WriteDefault();
     } 
 
     private void BindConfig()
     {
         JsonReader reader = new JsonReader();
         Config config = reader.Read();
+        
         Container.Bind<Config>().FromInstance(config).AsSingle().NonLazy();
+        Container.BindInstance(config.Speed).AsSingle().NonLazy();
+        Container.BindInstance(config.Rotation).AsSingle().NonLazy();
     }
 
     private void BindPools()
@@ -82,7 +89,7 @@ public class Bootstrap : MonoInstaller
         Container.Bind<HealthService>().AsSingle().NonLazy();
         Container.Bind<PauseService>().AsSingle().NonLazy();
         Container.Bind<ScoreService>().AsSingle().NonLazy();
-        Container.Bind<SpeedService>().AsSingle().NonLazy();
+        // Container.Bind<SpeedService>().AsSingle().NonLazy();
         Container.BindInterfacesAndSelfTo<PhysicsService>().AsSingle().NonLazy();
     }
 

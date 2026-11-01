@@ -5,98 +5,96 @@ public class UserInput : MonoBehaviour
 {
     private Ship _ship;
 
-    private readonly KeyCode _moveForwardKey = KeyCode.W;
-    private readonly KeyCode _moveBackwardKey = KeyCode.S;
-    private readonly KeyCode _moveLeftKey = KeyCode.A;
-    private readonly KeyCode _moveRightKey = KeyCode.D;
-
     private float _speed;
     private Vector2 _velocity;
     private bool _isOppositeMovement;
 
     private SignalBus _signalBus;
-
-    private void Awake()
-    {
-        _velocity = Vector2.up;
-    }
+    private InputKeys _keys;
+    private SpeedConfig _speedConfig;
+    private RotationConfig _rotationConfig;
 
     [Inject]
-    private void Construct(SignalBus signalBus, Ship ship) 
+    private void Construct(SignalBus signalBus, Ship ship, InputKeys keys, SpeedConfig speed, RotationConfig rotation)
     {
         _signalBus = signalBus;
         _ship = ship;
+        _keys = keys;
+        _speedConfig = speed;
+        _rotationConfig = rotation;
+        _velocity = Vector2.up;
     }
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (Input.GetKeyDown(_keys.PauseKey))
         {
             _signalBus.Fire(new PauseStateChangedSignal());
         }
 
-        bool isMoveForwardKeyPressed = Input.GetKey(_moveForwardKey);
-        bool isMoveBackwardKeyPressed = Input.GetKey(_moveBackwardKey);
-
-        float accelerationForward = 4f;
-        float decelerationBackward = 2f;
-        float speedDropOppositeMovement = 15f;
-        float frictionDrag = 1f;
-        float maxSpeed = 10f;
-        float minSpeed = 1f;
-
-        if (isMoveForwardKeyPressed)
+        if (Input.GetKey(_keys.MoveForwardKey))
         {
             if (_isOppositeMovement)
             {
-                _speed -= speedDropOppositeMovement * Time.deltaTime;
+                _speed -= _speedConfig.SpeedDropOppositeMovement * Time.deltaTime;
             }
             else
             {
-                _speed += accelerationForward * Time.deltaTime;
+                _speed += _speedConfig.AccelerationForward * Time.deltaTime;
             }
         }
-        else if (isMoveBackwardKeyPressed)
+        else if (Input.GetKey(_keys.MoveBackwardKey))
         {
-            _speed -= decelerationBackward * Time.deltaTime;
+            _speed -= _speedConfig.DecelerationBackward * Time.deltaTime;
         }
         else
         {
-            _speed -= frictionDrag * Time.deltaTime;
+            _speed -= _speedConfig.FrictionDrag * Time.deltaTime;
         }
 
-        _speed = Mathf.Clamp(_speed, minSpeed, maxSpeed);
+        _speed = Mathf.Clamp(_speed, _speedConfig.MinSpeed, _speedConfig.MaxSpeed);
         _ship.SetSpeed(_speed);
 
-        float speedRotation = 90f;
-        float tempSpeedRotation = speedRotation * Time.deltaTime;
-
-        if (Input.GetKey(_moveLeftKey))
+        if (Input.GetKey(_keys.MoveLeftKey))
         {
-            _ship.transform.Rotate(Vector3.forward,  tempSpeedRotation);
-            _velocity = Quaternion.AngleAxis(tempSpeedRotation, Vector3.forward) * _velocity;
+            var rotationSpeed = _rotationConfig.SpeedRotation;
+            var deltaTime = Time.deltaTime;
+
+            _ship.transform.Rotate(Vector3.forward, rotationSpeed * deltaTime);
+            _velocity = Quaternion.AngleAxis(rotationSpeed * deltaTime, Vector3.forward) * _velocity;
         }
-        else if (Input.GetKey(_moveRightKey))
+        else if (Input.GetKey(_keys.MoveRightKey))
         {
-            _ship.transform.Rotate(Vector3.back,  tempSpeedRotation);
-            _velocity = Quaternion.AngleAxis(tempSpeedRotation, Vector3.back) * _velocity;
+            var rotationSpeed = _rotationConfig.SpeedRotation;
+            var deltaTime = Time.deltaTime;
+
+            _ship.transform.Rotate(Vector3.back, rotationSpeed * deltaTime);
+            _velocity = Quaternion.AngleAxis(rotationSpeed * deltaTime, Vector3.back) * _velocity;
         }
 
-        float angleBackwardMovement = 90f;
-        float minRotationSpeed = 1f;
-        float maxRotationSpeed = 10f;
-
-        if (isMoveForwardKeyPressed)
+        if (Input.GetKey(_keys.MoveForwardKey))
         {
-            float reverseSpeedFactor = Mathf.InverseLerp(maxSpeed, minSpeed, _speed);
-            float rotationSpeed = Mathf.Lerp(minRotationSpeed, maxRotationSpeed, reverseSpeedFactor);
+            float reverseSpeedFactor = Mathf.InverseLerp(
+                _speedConfig.MaxSpeed,
+                _speedConfig.MinSpeed,
+                _speed);
+
+            float rotationSpeed = Mathf.Lerp(
+                _rotationConfig.MinRotationSpeed,
+                _rotationConfig.MaxRotationSpeed,
+                reverseSpeedFactor);
+
             float maxDistanceDelta = rotationSpeed * Time.deltaTime;
-            Vector2 direction = Vector2.MoveTowards(_ship.LookDirection, _velocity, maxDistanceDelta);
+
+            Vector2 direction = Vector2.MoveTowards(
+                _ship.LookDirection,
+                _velocity,
+                maxDistanceDelta);
 
             float angle = Vector2.Angle(_velocity, direction);
 
-            _isOppositeMovement = angle > angleBackwardMovement;
-            bool isLittleSpeed = _speed < minSpeed + 0.1f;
+            _isOppositeMovement = angle > _rotationConfig.AngleBackwardMovement;
+            bool isLittleSpeed = _speed < _speedConfig.MinSpeed + 0.1f; //??
 
             if (isLittleSpeed && _isOppositeMovement)
             {
@@ -109,12 +107,16 @@ public class UserInput : MonoBehaviour
             }
         }
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (Input.GetKeyDown(_keys.FireKey))
         {
             _signalBus.Fire(new RocketFiredSignal());
         }
 
-        float normalizedSpeed = Mathf.InverseLerp(minSpeed, maxSpeed, _speed);
+        float normalizedSpeed = Mathf.InverseLerp(
+            _speedConfig.MinSpeed,
+            _speedConfig.MaxSpeed,
+            _speed);
+
         _signalBus.Fire(new ShipSpeedChangedSignal(_speed, normalizedSpeed));
     }
 }
