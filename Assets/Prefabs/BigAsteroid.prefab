@@ -97,5 +97,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02f8d00a60ba9204e8e72e25d91faed9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _speed: 1
-  _radius: 1
+  Body: {fileID: 11400000, guid: d848c9d467e4495419d18adeb5041d27, type: 2}

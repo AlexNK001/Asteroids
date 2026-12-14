@@ -2,8 +2,13 @@
 
 public abstract class PhysicBody : MonoBehaviour
 {
-    public abstract BodyType BodyType { get; }
-    public abstract float Radius { get; }
+    [SerializeField] protected BodyScriptableObject Body;
+    public BodyType BodyType => Body.BodyType;
+    public float Radius => Body.Radius;
+
+    // [SerializeField] protected float Speed;
+    // public abstract BodyType BodyType { get; }
+    // public abstract float Radius { get; }
 
     public Vector3 Position => transform.position;
     public Vector2 LookDirection => transform.up;
@@ -20,9 +25,13 @@ public abstract class PhysicBody : MonoBehaviour
         transform.rotation = rotation;
     }
 
-    public abstract void Move(float deltaTime);
+    public virtual void ApplyInertia()
+    {
+        Vector3 translation = LookDirection * (Body.Speed * Time.deltaTime);
+        transform.Translate(translation, Space.World);
+    }
 
-    public void Wrap(Vector2 position)
+    public virtual void Wrap(Vector2 position)
     {
         transform.position = position;
     }

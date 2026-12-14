@@ -4,14 +4,13 @@ using Zenject;
 public class PauseService : IDisposable
 {
     private readonly SignalBus _signalBus;
-    private Data _data;
+    private readonly GameFlowData _data;
 
-    public PauseService(SignalBus signalBus, Data data)
+    public PauseService(SignalBus signalBus, GameFlowData data)
     {
         _signalBus = signalBus;
         _data = data;
         Subscribe();
-        _data.SetPlaying(true);//переделать
     }
 
     public void Dispose()

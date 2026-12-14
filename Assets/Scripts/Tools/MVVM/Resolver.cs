@@ -1,22 +1,14 @@
-﻿using UnityEngine;
+﻿using System.Linq;
 using Zenject;
 
-public class Resolver 
+public class Resolver
 {
     [Inject]
-    public Resolver(CustomScanner scanner, ViewModel viewModel, ScoreView scoreView, ShipSpeedView shipSpeedView)
+    public Resolver(CustomScanner scanner, ViewModelContainer viewModelContainer, ViewContainer viewContainer)
     {
-        object[] scanning = {
-            viewModel,
-            scoreView,
-            shipSpeedView
-        };
-
-        // foreach (var VARIABLE in scanning)
-        // {
-        //     Debug.Log(VARIABLE);
-        // }
-        
+        var a = viewModelContainer.Get();
+        var b = viewContainer.Get();
+        object[] scanning = a.Concat(b).ToArray();
         scanner.Contact(scanning);
     }
 }

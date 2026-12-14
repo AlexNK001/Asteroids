@@ -10,16 +10,20 @@ public sealed class Spawner : MonoBehaviour
     private Pool<BigAsteroid> _bigAsteroidPool;
     private Pool<Ufo> _ufoPool;
     private Pool<Rocket> _rocketPool;
+    private Pool<Laser> _laserPool;
+
     private SignalBus _signalBus;
 
     [Inject]
     public void Construct(SignalBus signalBus, PoolContainer pools)
     {
         _signalBus = signalBus;
+
         _smallAsteroidPool = pools.SmallAsteroidPool;
         _bigAsteroidPool = pools.BigAsteroidPool;
         _ufoPool = pools.UfoPool;
         _rocketPool = pools.RocketPool;
+        _laserPool = pools.LaserPool;
 
         Subscribe();
     }
@@ -45,23 +49,26 @@ public sealed class Spawner : MonoBehaviour
             switch (point.SpawnObjet)
             {
                 case BodyType.Rocket:
-                    Create(point, _rocketPool);
+                    var rocket = Create(point, _rocketPool);
+                    _signalBus.Fire(new CreatedSignal<Rocket>(rocket));
                     break;
-                
+
                 case BodyType.Laser:
                     break;
-                
+
                 case BodyType.SmallAsteroid:
                     break;
-                
+
                 case BodyType.BigAsteroid:
-                    Create(point, _bigAsteroidPool);
+                    var bigAsteroid = Create(point, _bigAsteroidPool);
+                    _signalBus.Fire(new CreatedSignal<BigAsteroid>(bigAsteroid));
                     break;
-                
+
                 case BodyType.Ufo:
-                    Create(point, _ufoPool);
+                    var ufo = Create(point, _ufoPool);
+                    _signalBus.Fire(new CreatedSignal<Ufo>(ufo));
                     break;
-                
+
                 default:
                     Debug.LogWarning($"Неизвестный тип точки спавна: {point.GetType().Name}", point);
                     break;
@@ -69,59 +76,95 @@ public sealed class Spawner : MonoBehaviour
         }
     }
 
-    private void OnRelease(BodyReleaseSignal signal)
+    private void OnRelease<T>(ReleaseSignal<T> signal) where T : PhysicBody
     {
-        switch (signal.ReleasedBody)
+        switch (signal.Body)
         {
             case Rocket rocket:
                 _rocketPool.Release(rocket);
                 break;
-            
+
             case SmallAsteroid smallAsteroid:
                 _smallAsteroidPool.Release(smallAsteroid);
                 break;
-            
+
             case BigAsteroid bigAsteroid:
                 _bigAsteroidPool.Release(bigAsteroid);
+                CreateSmallAsteroid(bigAsteroid);
                 break;
-            
+
             case Ufo ufo:
                 _ufoPool.Release(ufo);
                 break;
-            
+
+            case Laser laser:
+                _laserPool.Release(laser);
+                break;
+
             default:
-                Debug.LogError($"Нет пула для объекта типа {signal.ReleasedBody?.GetType().Name}");
+                Debug.LogError($"Нет пула для объекта типа {signal.Body?.GetType().Name}");
                 break;
         }
     }
 
-    private void OnSpawnRocket(RocketFiredSignal signal)
+    private void CreateSmallAsteroid(BigAsteroid bigAsteroid)
     {
-        if (_rocketSpawnPoint == null)
-        {
-            Debug.LogError("RocketSpawnPoint не назначен", this);
-            return;
-        }
+        float angle = 60f;
+        int count = 3;
+        float step = angle / count;
+        float startAngle = angle / 2;
 
-        Create(_rocketSpawnPoint, _rocketPool);
+        for (int i = 0; i < count; i++)
+        {
+            var sa = Create(bigAsteroid, _smallAsteroidPool);
+            sa.transform.RotateAround(sa.Position, Vector3.forward, startAngle);
+            startAngle-=step;
+            _signalBus.Fire(new CreatedSignal<BigAsteroid>(sa));
+        }
     }
 
-    private void Create<T>(SpawnPoint point, Pool<T> pool) where T : PhysicBody
+    private void OnSpawnRocket()
+    {
+        var rocket = Create(_rocketSpawnPoint, _rocketPool);
+        _signalBus.Fire(new CreatedSignal<Rocket>(rocket));
+    }
+
+    private void OnSpawnLaser()
+    {
+        var laser = Create(_rocketSpawnPoint, _laserPool);
+        _signalBus.Fire(new CreatedSignal<Laser>(laser));
+    }
+
+    private PhysicBody Create<T>(IPositionProvider point, Pool<T> pool) where T : PhysicBody
     {
         var spawnedObject = pool.Get();
         spawnedObject.PlaceAt(point);
-        _signalBus.Fire(new BodyCreatedSignal(spawnedObject));
+        return spawnedObject;
     }
 
     private void Subscribe()
     {
         _signalBus.Subscribe<RocketFiredSignal>(OnSpawnRocket);
-        _signalBus.Subscribe<BodyReleaseSignal>(OnRelease);
+        _signalBus.Subscribe<LaserFiredSignal>(OnSpawnLaser);
+
+        _signalBus.Subscribe<ReleaseSignal<Ship>>(OnRelease);
+        _signalBus.Subscribe<ReleaseSignal<BigAsteroid>>(OnRelease);
+        _signalBus.Subscribe<ReleaseSignal<SmallAsteroid>>(OnRelease);
+        _signalBus.Subscribe<ReleaseSignal<Rocket>>(OnRelease);
+        _signalBus.Subscribe<ReleaseSignal<Ufo>>(OnRelease);
+        _signalBus.Subscribe<ReleaseSignal<Laser>>(OnRelease);
     }
 
     private void Unsubscribe()
     {
         _signalBus.Unsubscribe<RocketFiredSignal>(OnSpawnRocket);
-        _signalBus.Unsubscribe<BodyReleaseSignal>(OnRelease);
+        _signalBus.Unsubscribe<LaserFiredSignal>(OnSpawnLaser);
+
+        _signalBus.Unsubscribe<ReleaseSignal<Ship>>(OnRelease);
+        _signalBus.Unsubscribe<ReleaseSignal<BigAsteroid>>(OnRelease);
+        _signalBus.Unsubscribe<ReleaseSignal<SmallAsteroid>>(OnRelease);
+        _signalBus.Unsubscribe<ReleaseSignal<Rocket>>(OnRelease);
+        _signalBus.Unsubscribe<ReleaseSignal<Ufo>>(OnRelease);
+        _signalBus.Unsubscribe<ReleaseSignal<Laser>>(OnRelease);
     }
 }

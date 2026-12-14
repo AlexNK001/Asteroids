@@ -7,20 +7,18 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 {
     private readonly SignalBus _signalBus;
     private readonly FieldBoundaryConfig _config;
-    private readonly CollisionService _collisionService;
 
-    private readonly List<PhysicBody> _bodies = new();
+    private readonly BodiesData _bodies;
     private readonly List<(PhysicBody, PhysicBody)> _overlapBodies = new();
-    private readonly Data _data;
+    private readonly GameFlowData _data; 
 
     [Inject]
-    public PhysicsService(SignalBus signalBus, Config config, Ship ship, CollisionService collisionService, Data data)
+    public PhysicsService(SignalBus signalBus, FieldBoundaryConfig config, GameFlowData data, BodiesData bodies)
     {
-        _bodies.Add(ship); //убрать
         _signalBus = signalBus;
-        _config = config.FieldBoundary;
-        _collisionService = collisionService;
+        _config = config;
         _data = data;
+        _bodies = bodies;
         Subscribe();
     }
 
@@ -31,24 +29,46 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
     private void Subscribe()
     {
-        _signalBus.Subscribe<BodyCreatedSignal>(OnAdd);
-        _signalBus.Subscribe<BodyReleaseSignal>(OnRemove);
+        _signalBus.Subscribe<CreatedSignal<Ship>>(OnAdd);
+        _signalBus.Subscribe<CreatedSignal<BigAsteroid>>(OnAdd);
+        _signalBus.Subscribe<CreatedSignal<SmallAsteroid>>(OnAdd);
+        _signalBus.Subscribe<CreatedSignal<Rocket>>(OnAdd);
+        _signalBus.Subscribe<CreatedSignal<Ufo>>(OnAdd);
+        _signalBus.Subscribe<CreatedSignal<Laser>>(OnAdd);
+
+        _signalBus.Subscribe<ReleaseSignal<Ship>>(OnRemove);
+        _signalBus.Subscribe<ReleaseSignal<BigAsteroid>>(OnRemove);
+        _signalBus.Subscribe<ReleaseSignal<SmallAsteroid>>(OnRemove);
+        _signalBus.Subscribe<ReleaseSignal<Rocket>>(OnRemove);
+        _signalBus.Subscribe<ReleaseSignal<Ufo>>(OnRemove);
+        _signalBus.Subscribe<ReleaseSignal<Laser>>(OnRemove);
     }
 
     private void Unsubscribe()
     {
-        _signalBus.Unsubscribe<BodyCreatedSignal>(OnAdd);
-        _signalBus.Unsubscribe<BodyReleaseSignal>(OnRemove);
+        _signalBus.Unsubscribe<CreatedSignal<Ship>>(OnAdd);
+        _signalBus.Unsubscribe<CreatedSignal<BigAsteroid>>(OnAdd);
+        _signalBus.Unsubscribe<CreatedSignal<SmallAsteroid>>(OnAdd);
+        _signalBus.Unsubscribe<CreatedSignal<Rocket>>(OnAdd);
+        _signalBus.Unsubscribe<CreatedSignal<Ufo>>(OnAdd);
+        _signalBus.Unsubscribe<CreatedSignal<Laser>>(OnAdd);
+
+        _signalBus.Unsubscribe<ReleaseSignal<Ship>>(OnRemove);
+        _signalBus.Unsubscribe<ReleaseSignal<BigAsteroid>>(OnRemove);
+        _signalBus.Unsubscribe<ReleaseSignal<SmallAsteroid>>(OnRemove);
+        _signalBus.Unsubscribe<ReleaseSignal<Rocket>>(OnRemove);
+        _signalBus.Unsubscribe<ReleaseSignal<Ufo>>(OnRemove);
+        _signalBus.Unsubscribe<ReleaseSignal<Laser>>(OnRemove);
     }
 
-    private void OnAdd(BodyCreatedSignal signal)
+    private void OnAdd<T>(CreatedSignal<T> signal) where T : PhysicBody
     {
-        _bodies.Add(signal.Element);
+        _bodies.Add(signal.Body);
     }
 
-    private void OnRemove(BodyReleaseSignal signal)
+    private void OnRemove<T>(ReleaseSignal<T> signal) where T : PhysicBody
     {
-        var body = signal.ReleasedBody;
+        var body = signal.Body;
         _bodies.Remove(body);
 
         for (int i = _overlapBodies.Count - 1; i >= 0; i--)
@@ -101,9 +121,10 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
         if (_data.IsPlaying == false)
             return;
 
-        foreach (var element in _bodies)
+        for (var index = 0; index < _bodies.Count; index++)
         {
-            element.Move(Time.deltaTime);
+            var element = _bodies[index];
+            element.ApplyInertia();
         }
     }
 
@@ -127,9 +148,8 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
                 if (_overlapBodies.Contains((first, second)) == false && HasOverlap(first, second))
                 {
-                    _collisionService.Handle(first, second);
+                    _signalBus.Fire(new BodyCollisionSignal(first, second));
                     _overlapBodies.Add((first, second));
-                    // Debug.Log($"Add {first} and {second}");
                 }
             }
         }
@@ -140,7 +160,6 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
             if (HasOverlap(bodyPair.Item1, bodyPair.Item2) == false)
             {
-                // Debug.Log($"Remove {bodyPair.Item1} {bodyPair.Item2}");
                 _overlapBodies.RemoveAt(i);
             }
         }

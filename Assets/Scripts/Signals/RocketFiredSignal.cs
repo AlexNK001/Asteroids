@@ -1,3 +1,1 @@
-﻿public class RocketFiredSignal
-{
-}
+﻿public class RocketFiredSignal { }

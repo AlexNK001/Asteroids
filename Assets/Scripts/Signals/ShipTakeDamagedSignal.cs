@@ -1,3 +1,1 @@
-﻿public class ShipTakeDamagedSignal
-{
-}
+﻿public class ShipTakeDamagedSignal { }

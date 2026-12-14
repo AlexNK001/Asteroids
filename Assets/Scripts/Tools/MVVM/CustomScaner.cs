@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using UniRx;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
 public sealed class CustomScanner
 {
@@ -19,6 +21,8 @@ public sealed class CustomScanner
     private readonly Dictionary<string, SubscribersInfo> _subscribers = new();
     private readonly Dictionary<string, PublisherInfo> _publishersCollection = new();
     private readonly Dictionary<string, SubscribersInfo> _subscribersCollection = new();
+    private readonly Dictionary<string, PublisherInfo> _publisherButtons = new(); //
+    private readonly Dictionary<string, SubscribersInfo> _subscriberButtons = new(); //
 
     public void Contact(object[] objects)
     {
@@ -26,18 +30,27 @@ public sealed class CustomScanner
         {
             Collect(item);
         }
-        // Debug.Log($"_publishers{_publishers.Count} _subscribers{_subscribers.Count}");
+
         Connect();
         // ConnectCollection();
+
+        Debug.Log("step 2 publisherButtons:");
+        foreach (var item in _publisherButtons)
+        {
+            Debug.Log($"{item.Key} {item.Value}");
+        }
+
+        Debug.Log("step 2 subscriberButtons:");
+        foreach (var item in _subscriberButtons)
+        {
+            Debug.Log($"{item.Key} {item.Value.Count()}");
+        }
+
+        ConnectButton();
     }
 
     private void Collect(object instance)
     {
-        // _publishers = new();
-        // _subscribers = new();
-        // _publishersCollection = new();
-        // _subscribersCollection = new();
-
         MemberInfo[] members = instance.GetType().GetMembers(_bindingAttribute);
 
         foreach (MemberInfo member in members)
@@ -67,11 +80,21 @@ public sealed class CustomScanner
 
                     _subscribersCollection[collectionAttribute.Key].Add(instance, methodInfo);
                     break;
+
+                case PublisherButtonAttribute subscriberAttribute when member is FieldInfo fieldInfo:
+                    _publisherButtons.Add(subscriberAttribute.Key, new(instance, fieldInfo));
+                    Debug.Log($"step 1 add to publisher dictionary {subscriberAttribute.Key}");//
+                    break;
+
+                case SubscriberButtonAttribute subscriberAttribute when member is MethodInfo methodInfo:
+                    if (_subscriberButtons.ContainsKey(subscriberAttribute.Key) == false)
+                        _subscriberButtons.Add(subscriberAttribute.Key, new SubscribersInfo());
+
+                    _subscriberButtons[subscriberAttribute.Key].Add(new SubscriberInfo(instance, methodInfo));
+                    Debug.Log($"step 1 add to subscriber dictionary {subscriberAttribute.Key}");//
+                    break;
             }
         }
-
-        // Connect();
-        // ConnectCollection();
     }
 
     private void Connect()
@@ -80,9 +103,11 @@ public sealed class CustomScanner
         {
             object reactiveField = publisher.Value.GetInstance();
             Type genericTypeParam = reactiveField.GetType().GetGenericArguments()[0];
+
             Type delegateType = typeof(Action<>).MakeGenericType(genericTypeParam);
             Type observerType = typeof(ActionObserver<>).MakeGenericType(genericTypeParam);
             Type observableType = typeof(IObservable<>).MakeGenericType(genericTypeParam);
+
             Type[] types = { typeof(IObserver<>).MakeGenericType(genericTypeParam) };
             MethodInfo subscribeMethod = observableType.GetMethod("Subscribe", types);
 
@@ -92,6 +117,7 @@ public sealed class CustomScanner
                 object observer = Activator.CreateInstance(observerType, handler);
                 IDisposable subscription = (IDisposable)subscribeMethod.Invoke(reactiveField, new[] { observer });
                 _handlers.Add(subscription);
+                // Debug.Log($"CS key: {publisher.Key} P: {publisher.Value.Field.Name} S: {subscriber.Method.Name}");
             }
         }
     }
@@ -106,11 +132,11 @@ public sealed class CustomScanner
             Type elementType = reactiveCollection.GetType().GetGenericArguments()[0];
 
             MethodInfo observeAddMethod = reactiveCollection.GetType().GetMethod("ObserveAdd");
-            
+
             Type observableType = typeof(IObservable<>)
                 .MakeGenericType(typeof(CollectionAddEvent<>)
                     .MakeGenericType(elementType));
-            
+
             Type funcType = typeof(Func<>).MakeGenericType(observableType);
             Delegate observeAddDelegate = Delegate.CreateDelegate(funcType, reactiveCollection, observeAddMethod);
 
@@ -132,5 +158,48 @@ public sealed class CustomScanner
                 _handlers.Add(subscription);
             }
         }
+    }
+
+    private void ConnectButton()
+    {
+        foreach (var publisher in _publisherButtons)
+        {
+            object instance = publisher.Value.GetInstance();
+
+            if (instance is Button button)
+            {
+                Debug.Log($" step 3 this is button {button}");
+                // button.onClick.AddListener(() => Debug.Log($"im button"));
+
+                foreach (var subscriber in _subscriberButtons[publisher.Key])
+                {
+                    UnityAction handler = (UnityAction)Delegate.CreateDelegate(
+                        typeof(UnityAction),
+                        subscriber.Instance,
+                        subscriber.Method);
+
+                    button.onClick.AddListener(handler);
+                    _handlers.Add(new ButtonSubscription(button, handler));
+                }
+            }
+        }
+    }
+}
+
+public sealed class ButtonSubscription : IDisposable
+{
+    private readonly Button _button;
+    private readonly UnityAction _handler;
+
+    public ButtonSubscription(Button button, UnityAction handler)
+    {
+        _button = button;
+        _handler = handler;
+    }
+
+    public void Dispose()
+    {
+        if (_button != null)
+            _button.onClick.RemoveListener(_handler);
     }
 }

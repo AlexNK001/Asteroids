@@ -33,7 +33,14 @@ public sealed class JsonReader
             bigAsteroid: 200,
             ufo: 300);
 
-        var config = new Config(speed, rotation, fieldBoundary, price);
+        var health = new HealthConfig(
+            maxHealth: 3, 
+            invulnerabilityTime: 3f);
+        
+        var weapon = new WeaponConfig(
+            delayBeforeLaser: 0.1f);
+
+        var config = new Config(speed, rotation, fieldBoundary, price, health, weapon);
 
         string json = JsonConvert.SerializeObject(config, Formatting.Indented);
         string path = Path.Combine(Application.persistentDataPath, Filename);
@@ -45,7 +52,7 @@ public sealed class JsonReader
         string path = Path.Combine(Application.persistentDataPath, Filename);
         Config data = null;
 
-        Debug.Log(path); //
+        // Debug.Log(path); //
         if (File.Exists(path))
         {
             string json = File.ReadAllText(path);

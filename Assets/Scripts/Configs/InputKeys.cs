@@ -8,4 +8,5 @@ public class InputKeys
     public KeyCode MoveLeftKey { get; } = KeyCode.A;
     public KeyCode MoveRightKey { get; } = KeyCode.D;
     public KeyCode FireKey { get; } = KeyCode.Space;
+    public KeyCode LaserEnabledKey { get; } = KeyCode.Mouse1;
 }
