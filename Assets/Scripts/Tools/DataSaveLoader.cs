@@ -19,7 +19,7 @@ public sealed class DataSaveLoader
         string path = Path.Combine(Application.persistentDataPath, Filename);
         Data data = null;
 
-        Debug.Log(path); //
+        // Debug.Log(path); //
         if (File.Exists(path))
         {
             string json = File.ReadAllText(path);

@@ -34,17 +34,17 @@ public sealed class CustomScanner
         Connect();
         // ConnectCollection();
 
-        Debug.Log("step 2 publisherButtons:");
-        foreach (var item in _publisherButtons)
-        {
-            Debug.Log($"{item.Key} {item.Value}");
-        }
-
-        Debug.Log("step 2 subscriberButtons:");
-        foreach (var item in _subscriberButtons)
-        {
-            Debug.Log($"{item.Key} {item.Value.Count()}");
-        }
+        // Debug.Log("step 2 publisherButtons:");
+        // foreach (var item in _publisherButtons)
+        // {
+        //     Debug.Log($"{item.Key} {item.Value}");
+        // }
+        //
+        // Debug.Log("step 2 subscriberButtons:");
+        // foreach (var item in _subscriberButtons)
+        // {
+        //     Debug.Log($"{item.Key} {item.Value.Count()}");
+        // }
 
         ConnectButton();
     }
@@ -83,7 +83,7 @@ public sealed class CustomScanner
 
                 case PublisherButtonAttribute subscriberAttribute when member is FieldInfo fieldInfo:
                     _publisherButtons.Add(subscriberAttribute.Key, new(instance, fieldInfo));
-                    Debug.Log($"step 1 add to publisher dictionary {subscriberAttribute.Key}");//
+                    // Debug.Log($"step 1 add to publisher dictionary {subscriberAttribute.Key}");//
                     break;
 
                 case SubscriberButtonAttribute subscriberAttribute when member is MethodInfo methodInfo:
@@ -91,7 +91,7 @@ public sealed class CustomScanner
                         _subscriberButtons.Add(subscriberAttribute.Key, new SubscribersInfo());
 
                     _subscriberButtons[subscriberAttribute.Key].Add(new SubscriberInfo(instance, methodInfo));
-                    Debug.Log($"step 1 add to subscriber dictionary {subscriberAttribute.Key}");//
+                    // Debug.Log($"step 1 add to subscriber dictionary {subscriberAttribute.Key}");//
                     break;
             }
         }
@@ -168,7 +168,7 @@ public sealed class CustomScanner
 
             if (instance is Button button)
             {
-                Debug.Log($" step 3 this is button {button}");
+                // Debug.Log($" step 3 this is button {button}");
                 // button.onClick.AddListener(() => Debug.Log($"im button"));
 
                 foreach (var subscriber in _subscriberButtons[publisher.Key])

@@ -1,0 +1,77 @@
+{
+  "Speed": {
+    "AccelerationForward": 4.0,
+    "DecelerationBackward": 2.0,
+    "SpeedDropOppositeMovement": 15.0,
+    "FrictionDrag": 1.0,
+    "MaxSpeed": 10.0,
+    "MinSpeed": 1.0
+  },
+  "Rotation": {
+    "SpeedRotation": 90.0,
+    "AngleBackwardMovement": 90.0,
+    "MinRotationSpeed": 1.0,
+    "MaxRotationSpeed": 10.0
+  },
+  "Health": {
+    "MaxHealth": 3,
+    "InvulnerabilityTime": 3.0
+  },
+  "Weapon": {
+    "MaxLaserCharges": 3,
+    "LaserRechargeTime": 2.0,
+    "LaserFireDelay": 0.1
+  },
+  "FieldBoundary": {
+    "Top": 13.0,
+    "Bottom": -13.0,
+    "Right": 23.0,
+    "Left": -23.0
+  },
+  "Price": {
+    "SmallAsteroid": 100,
+    "BigAsteroid": 200,
+    "Ufo": 300
+  },
+  "EnemyConfigs": {
+    "BigAsteroid": {
+      "BodyType": "BigAsteroid",
+      "Speed": 1.0,
+      "Radius": 1.5
+    },
+    "SmallAsteroid": {
+      "BodyType": "SmallAsteroid",
+      "Speed": 3.0,
+      "Radius": 0.5
+    },
+    "Ufo": {
+      "BodyType": "Ufo",
+      "Speed": 3.0,
+      "Radius": 1.0
+    },
+    "Rocket": {
+      "BodyType": "Rocket",
+      "Speed": 4.0,
+      "Radius": 1.0
+    },
+    "Laser": {
+      "BodyType": "Laser",
+      "Speed": 15.0,
+      "Radius": 1.0
+    },
+    "Ship": {
+      "BodyType": "Ship",
+      "Speed": 1.0,
+      "Radius": 2.0
+    }
+  },
+  "InputConfig": {
+    "PauseKey": "Escape",
+    "MoveForwardKey": "W",
+    "MoveBackwardKey": "S",
+    "MoveLeftKey": "A",
+    "MoveRightKey": "D",
+    "FireKey": "Space",
+    "LaserEnabledKey": "Mouse1"
+  }
+}

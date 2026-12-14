@@ -63,7 +63,18 @@ public class PhysicsService : IDisposable, ITickable, IFixedTickable
 
     private void OnAdd<T>(CreatedSignal<T> signal) where T : PhysicBody
     {
-        _bodies.Add(signal.Body);
+        var body = signal.Body;
+
+        for (int i = 0; i < _bodies.Count; i++)
+        {
+            if (ReferenceEquals(_bodies[i], body))
+            {
+                Debug.LogWarning($"Объект {typeof(T).Name} уже добавлен в BodiesData", body);
+                return;
+            }
+        }
+
+        _bodies.Add(body);
     }
 
     private void OnRemove<T>(ReleaseSignal<T> signal) where T : PhysicBody

@@ -16,4 +16,7 @@
     
     public const string Restart = nameof(Restart);
     public const string Continue = nameof(Continue);
+    public const string Position = nameof(Position);
+    public const string Rotation = nameof(Rotation);
+    public const string LaserCharges = nameof(LaserCharges);
 }

@@ -1,14 +1,17 @@
 ﻿using UnityEngine;
 using UnityEngine.Pool;
+using Zenject;
 
 public sealed class Pool<T> where T : PhysicBody
 {
     private readonly T _prefab;
+    private readonly DiContainer _container;
     private readonly ObjectPool<T> _bodyPool;
 
-    public Pool(T prefab)
+    public Pool(T prefab, DiContainer container)
     {
         _prefab = prefab;
+        _container = container;
         _bodyPool = new ObjectPool<T>(OnCreate, OnGet, OnRelease, OnDestroy);
     }
 
@@ -40,6 +43,8 @@ public sealed class Pool<T> where T : PhysicBody
 
     private T OnCreate()
     {
-        return Object.Instantiate(_prefab);
+        var physic = Object.Instantiate(_prefab);
+        _container.InjectGameObject(physic.gameObject);
+        return physic;
     }
 }

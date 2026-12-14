@@ -1,5 +1,7 @@
 ﻿using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Zenject;
 
 public class UIPauseMenuView : MonoBehaviour
 {
@@ -9,16 +11,30 @@ public class UIPauseMenuView : MonoBehaviour
     [PublisherButton(Keys.Continue)]
     [SerializeField] private Button _pause;
 
+    private SignalBus _signalBus;
+    private GameFlowData _gameFlowData;
+
+    [Inject]
+    private void Construct(SignalBus signalBus, GameFlowData gameFlowData)
+    {
+        _signalBus = signalBus;
+        _gameFlowData = gameFlowData;
+    }
 
     [SubscriberButton(Keys.Restart)]
     private void OnClickedRestart()
     {
-        Debug.Log("OnClickedRestart");
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     [SubscriberButton(Keys.Continue)]
     private void OnClickedContinue()
     {
-        Debug.Log("OnClickedContinue");
+        if (_gameFlowData.IsPlaying)
+        {
+            return;
+        }
+
+        _signalBus.Fire(new PauseStateChangedSignal());
     }
 }

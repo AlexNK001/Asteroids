@@ -3,10 +3,9 @@ using UnityEngine.Events;
 
 public class Rocket : PhysicBody
 {
-    // [SerializeField] private float _radius = 3f;
+    protected override BodyType BodyTypeKey => BodyType.Rocket;
+
     public event UnityAction<PhysicBody> Wrapped;
-    // public override float Radius => _radius;
-    // public override BodyType BodyType => BodyType.Rocket;
 
     public override void Wrap(Vector2 position)
     {

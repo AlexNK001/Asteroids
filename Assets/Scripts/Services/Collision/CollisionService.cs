@@ -78,13 +78,12 @@ public class CollisionService : IDisposable
 
     private void HandleShipRocket(PhysicBody ship, PhysicBody rocket)
     {
-        //???
+        _signalBus.Fire(new ReleaseSignal<Rocket>((Rocket)rocket));
     }
 
     private void HandleShipLaser(PhysicBody ship, PhysicBody laser)
     {
-        //???
-        // _signalBus.Fire(new ReleaseSignal<Laser>(laser));
+        // _signalBus.Fire(new ReleaseSignal<Laser>((Laser)laser));
     }
 
     private void HandleShipUfo(PhysicBody ship, PhysicBody ufo)
@@ -95,7 +94,7 @@ public class CollisionService : IDisposable
 
     private void HandleBigAsteroidBigAsteroid(PhysicBody firstBigAsteroid, PhysicBody SecondBigAsteroid)
     {
-        ResolveCollision(firstBigAsteroid, SecondBigAsteroid);
+        // ResolveCollision(firstBigAsteroid, SecondBigAsteroid);
     }
 
     private void HandleBigAsteroidSmallAsteroid(PhysicBody bigAsteroid, PhysicBody smallAsteroid)
@@ -108,18 +107,19 @@ public class CollisionService : IDisposable
         bigAsteroid.transform.rotation = rocket.transform.rotation;
         
         _signalBus.Fire(new EnemyDefeatedSignal(bigAsteroid));
-        _signalBus.Fire(new ReleaseSignal<BigAsteroid>(bigAsteroid));
-        _signalBus.Fire(new ReleaseSignal<Rocket>(rocket));
+        _signalBus.Fire(new ReleaseSignal<BigAsteroid>((BigAsteroid)bigAsteroid));
+        _signalBus.Fire(new ReleaseSignal<Rocket>((Rocket)rocket));
     }
 
     private void HandleBigAsteroidLaser(PhysicBody bigAsteroid, PhysicBody laser)
     {
-        _signalBus.Fire(new ReleaseSignal<Laser>(laser));
+        _signalBus.Fire(new ReleaseSignal<BigAsteroid>((BigAsteroid)bigAsteroid));
+        _signalBus.Fire(new ReleaseSignal<Laser>((Laser)laser));
     }
 
     private void HandleBigAsteroidUfo(PhysicBody bigAsteroid, PhysicBody ufo)
     {
-        ResolveCollision(bigAsteroid, ufo);
+        // ResolveCollision(bigAsteroid, ufo);
     }
 
     private void HandleSmallAsteroidSmallAsteroid(PhysicBody firstSmall, PhysicBody secondSmall)
@@ -130,13 +130,13 @@ public class CollisionService : IDisposable
     private void HandleSmallAsteroidRocket(PhysicBody smallAsteroid, PhysicBody rocket)
     {
         _signalBus.Fire(new EnemyDefeatedSignal(smallAsteroid));
-        _signalBus.Fire(new ReleaseSignal<Rocket>(rocket));
-        _signalBus.Fire(new ReleaseSignal<SmallAsteroid>(smallAsteroid));
+        _signalBus.Fire(new ReleaseSignal<Rocket>((Rocket)rocket));
+        _signalBus.Fire(new ReleaseSignal<SmallAsteroid>((SmallAsteroid)smallAsteroid));
     }
 
     private void HandleSmallAsteroidLaser(PhysicBody smallAsteroid, PhysicBody laser)
     {
-        _signalBus.Fire(new ReleaseSignal<Laser>(laser));
+        _signalBus.Fire(new ReleaseSignal<Laser>((Laser)laser));
     }
 
     private void HandleSmallAsteroidUfo(PhysicBody smallAsteroid, PhysicBody ufo) { }
@@ -148,15 +148,15 @@ public class CollisionService : IDisposable
     private void HandleRocketUfo(PhysicBody rocket, PhysicBody ufo)
     {
         _signalBus.Fire(new EnemyDefeatedSignal(ufo));
-        _signalBus.Fire(new ReleaseSignal<Rocket>(rocket));
-        _signalBus.Fire(new ReleaseSignal<Ufo>(ufo));
+        _signalBus.Fire(new ReleaseSignal<Rocket>((Rocket)rocket));
+        _signalBus.Fire(new ReleaseSignal<Ufo>((Ufo)ufo));
     }
 
     private void HandleLaserLaser(PhysicBody firstLaser, PhysicBody secondLaser) { }
 
     private void HandleLaserUfo(PhysicBody laser, PhysicBody ufo)
     {
-        _signalBus.Fire(new ReleaseSignal<Laser>(laser));
+        _signalBus.Fire(new ReleaseSignal<Laser>((Laser)laser));
     }
 
     private void HandleUfoUfo(PhysicBody firstUfo, PhysicBody secondUfo)

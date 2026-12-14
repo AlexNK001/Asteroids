@@ -21,6 +21,9 @@ public sealed class Bootstrap : MonoInstaller
     [SerializeField] private ShipSpeedView _shipSpeedView;
     [SerializeField] private UserInputView _userInputView;
     [SerializeField] private UIPauseMenuView _uiPauseMenuView; //
+    [SerializeField] private ShipPositionView _shipPositionView;
+    [SerializeField] private ShipRotationView _shipRotationView;
+    [SerializeField] private LaserChargesView _laserChargesView;
     
     private Data _data;
 
@@ -41,7 +44,6 @@ public sealed class Bootstrap : MonoInstaller
 
         Container.Bind<CustomScanner>().AsSingle().NonLazy();
         Container.Bind<Resolver>().AsSingle().NonLazy();
-        Container.Bind<InputKeys>().AsSingle().NonLazy();
     }
 
     private void BindData()
@@ -72,6 +74,9 @@ public sealed class Bootstrap : MonoInstaller
         Container.Bind<ScoreViewModel>().AsSingle().NonLazy();
         Container.Bind<SpeedViewModel>().AsSingle().NonLazy();
         Container.Bind<ShipMovingViewModel>().AsSingle().NonLazy();
+        Container.BindInterfacesAndSelfTo<PositionViewModel>().AsSingle().NonLazy();
+        Container.BindInterfacesAndSelfTo<RotationViewModel>().AsSingle().NonLazy();
+        Container.BindInterfacesAndSelfTo<LaserChargesViewModel>().AsSingle().NonLazy();
         Container.Bind<ViewModelContainer>().AsSingle().NonLazy();
     }
 
@@ -82,7 +87,10 @@ public sealed class Bootstrap : MonoInstaller
             ScoreView = _scoreView,
             SpeedView = _shipSpeedView,
             UserInputView = _userInputView,
-            UIPauseMenuView = _uiPauseMenuView, //
+            UIPauseMenuView = _uiPauseMenuView, 
+            ShipPositionView = _shipPositionView,
+            ShipRotationView = _shipRotationView,
+            LaserChargesView = _laserChargesView,
         };
 
         Container.BindInstance(container);
@@ -115,8 +123,10 @@ public sealed class Bootstrap : MonoInstaller
     private void BindConfig()
     {
         JsonReader reader = new();
-        Config config = reader.Read();
+        Config config = reader.ReadFromResources();
 
+        Container.BindInstance(config.EnemyConfigs);
+        Container.BindInstance(config.InputConfig);
         Container.BindInstance(config.FieldBoundary);
         Container.BindInstance(config.Health);
         Container.BindInstance(config.Price);
@@ -129,11 +139,11 @@ public sealed class Bootstrap : MonoInstaller
     {
         var container = new PoolContainer
         {
-            BigAsteroidPool = new(_bigAsteroidPrefab),
-            SmallAsteroidPool = new(_smallAsteroidPrefab),
-            UfoPool = new(_ufoPrefab),
-            RocketPool = new(_rocketPrefab),
-            LaserPool = new(_laserPrefab),
+            BigAsteroidPool = new(_bigAsteroidPrefab, Container),
+            SmallAsteroidPool = new(_smallAsteroidPrefab, Container),
+            UfoPool = new(_ufoPrefab, Container),
+            RocketPool = new(_rocketPrefab, Container),
+            LaserPool = new(_laserPrefab, Container),
         };
 
         Container.BindInstance(container);

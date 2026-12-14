@@ -6,6 +6,9 @@ public class ViewModelContainer
     [Inject] private ScoreViewModel _scoreViewModel;
     [Inject] private ShipMovingViewModel _shipMovingViewModel;
     [Inject] private SpeedViewModel _speedViewModel;
+    [Inject] private PositionViewModel _positionViewModel;
+    [Inject] private RotationViewModel _rotationViewModel;
+    [Inject] private LaserChargesViewModel _laserChargesViewModel;
 
     public object[] Get()
     {
@@ -14,7 +17,10 @@ public class ViewModelContainer
             _inputViewModel,
             _scoreViewModel,
             _shipMovingViewModel,
-            _speedViewModel
+            _speedViewModel,
+            _positionViewModel,
+            _rotationViewModel,
+            _laserChargesViewModel
         };
     }
 }

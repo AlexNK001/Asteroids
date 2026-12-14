@@ -3,24 +3,33 @@ using Zenject;
 
 public class Ship : PhysicBody
 {
+    protected override BodyType BodyTypeKey => BodyType.Ship;
+
     private SpeedConfig _speedConfig;
     private RotationConfig _rotationConfig;
     private ShipMovingViewModel _shipMovingViewModel;
+    private ShipData _shipData;
 
     private VelocityData _velocityData;
 
     [Inject]
     private void Construct(SpeedConfig speed, RotationConfig rotation, ShipMovingViewModel shipMovingViewModel,
-        VelocityData velocityData)
+        VelocityData velocityData, ShipData shipData)
     {
         _speedConfig = speed;
         _rotationConfig = rotation;
         _shipMovingViewModel = shipMovingViewModel;
         _velocityData = velocityData;
+        _shipData = shipData;
     }
 
     private void Update()
     {
+        if (_shipData.IsInvulnerability)
+        {
+            return;
+        }
+
         if (_shipMovingViewModel.IsMoveForward)
         {
             MoveForward();

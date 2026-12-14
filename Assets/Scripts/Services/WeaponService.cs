@@ -1,21 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UniRx;
+using UnityEngine;
 using Zenject;
 
-public sealed class WeaponService : IDisposable
+public sealed class WeaponService : IDisposable, ITickable
 {
     private readonly SignalBus _signalBus;
     private readonly List<Rocket> _rockets = new();
     private readonly Queue<Laser> _lasers = new();
     private readonly Ship _ship;
     private readonly TimeSpan _laserDelay;
+    private readonly WeaponConfig _weaponConfig;
 
     private readonly InputViewModel _inputViewModel;
     private readonly CompositeDisposable _disposables = new();
     private readonly WeaponData _weaponData;
     private readonly GameFlowData _gameFlow;
+
+    private CancellationTokenSource _laserLoopCts;
 
     public WeaponService(SignalBus signalBus, Ship ship, InputViewModel inputViewModel, WeaponData weaponData, WeaponConfig config, GameFlowData gameFlow)
     {
@@ -23,18 +28,64 @@ public sealed class WeaponService : IDisposable
         _ship = ship;
         _inputViewModel = inputViewModel;
         _weaponData = weaponData;
+        _weaponConfig = config;
         _gameFlow = gameFlow;
         Subscribe();
-        _laserDelay = TimeSpan.FromSeconds(config.DelayBeforeLaser);
+        _laserDelay = TimeSpan.FromSeconds(config.LaserFireDelay);
+
+        if (_weaponData.CurrentLaserCharges <= 0)
+        {
+            _weaponData.SetLaserCharges(_weaponConfig.MaxLaserCharges);
+        }
+        else if (_weaponData.CurrentLaserCharges > _weaponConfig.MaxLaserCharges)
+        {
+            _weaponData.SetLaserCharges(_weaponConfig.MaxLaserCharges);
+        }
     }
 
     public void Dispose()
     {
         Unsubscribe();
+        StopLaserLoop();
 
         foreach (var rocket in _rockets)
         {
             rocket.Wrapped -= OnHandleWrappedRocket;
+        }
+    }
+
+    public void Tick()
+    {
+        if (_gameFlow.IsPlaying == false)
+            return;
+
+        int maxCharges = _weaponConfig.MaxLaserCharges;
+
+        if (maxCharges <= 0 || _weaponData.CurrentLaserCharges >= maxCharges)
+        {
+            _weaponData.SetRechargeTimer(0f);
+            return;
+        }
+
+        if (_weaponConfig.LaserRechargeTime <= 0f)
+        {
+            _weaponData.SetLaserCharges(maxCharges);
+            _weaponData.SetRechargeTimer(0f);
+            return;
+        }
+
+        _weaponData.TickRecharge(Time.deltaTime);
+
+        while (_weaponData.LaserRechargeTimer >= _weaponConfig.LaserRechargeTime &&
+               _weaponData.CurrentLaserCharges < maxCharges)
+        {
+            _weaponData.AddLaserCharge();
+            _weaponData.SetRechargeTimer(_weaponData.LaserRechargeTimer - _weaponConfig.LaserRechargeTime);
+        }
+
+        if (_weaponData.CurrentLaserCharges >= maxCharges)
+        {
+            _weaponData.SetRechargeTimer(0f);
         }
     }
 
@@ -62,23 +113,43 @@ public sealed class WeaponService : IDisposable
 
         if (_weaponData.IsLaserEnabled)
         {
-            _ = StartLoopAsync();
+            StopLaserLoop();
+
+            _laserLoopCts = new CancellationTokenSource();
+            _ = StartLoopAsync(_laserLoopCts.Token);
         }
         else
         {
+            StopLaserLoop();
+
             if (_lasers.Count > 0)
             {
-                foreach (var laser in _lasers)
+                var lasers = _lasers.ToArray();
+                _lasers.Clear();
+
+                foreach (var laser in lasers)
                 {
+                    laser.Wrapped -= OnHandleWrappedLaser;
+                    _signalBus.Fire(new ReleaseSignal<Laser>(laser));
                     laser.transform.SetParent(null);
                 }
             }
         }
     }
 
+    private void StopLaserLoop()
+    {
+        if (_laserLoopCts == null)
+            return;
+
+        _laserLoopCts.Cancel();
+        _laserLoopCts.Dispose();
+        _laserLoopCts = null;
+    }
+
     private void OnHandleLaser(CreatedSignal<Laser> signal)
     {
-        var laser = (Laser)signal.Body;
+        var laser = signal.Body;
         laser.Wrapped += OnHandleWrappedLaser;
         _lasers.Enqueue(laser);
         laser.transform.SetParent(_ship.transform);
@@ -86,7 +157,7 @@ public sealed class WeaponService : IDisposable
 
     private void OnHandleReleaseLaser(ReleaseSignal<Laser> signal)
     {
-        Laser laser = (Laser)signal.Body;
+        Laser laser = signal.Body;
 
         if (_lasers.Contains(laser) == false)
         {
@@ -114,20 +185,36 @@ public sealed class WeaponService : IDisposable
         _signalBus.Fire(new ReleaseSignal<Laser>(laser));
     }
 
-    private async UniTask StartLoopAsync()
+    private async UniTask StartLoopAsync(CancellationToken cancellationToken)
     {
-        await Pausable.WaitWhilePaused(_gameFlow);
-
-        while (_weaponData.IsLaserEnabled)
+        try
         {
-            _signalBus.Fire(new LaserFiredSignal());
-            await Pausable.Delay(_laserDelay, _gameFlow);
+            await Pausable.WaitWhilePaused(_gameFlow, cancellationToken);
+
+            while (_weaponData.IsLaserEnabled && cancellationToken.IsCancellationRequested == false)
+            {
+                if (_weaponData.CurrentLaserCharges <= 0)
+                {
+                    await UniTask.WaitUntil(
+                        () => _weaponData.CurrentLaserCharges > 0 || _weaponData.IsLaserEnabled == false,
+                        PlayerLoopTiming.Update,
+                        cancellationToken);
+                    continue;
+                }
+
+                _weaponData.SetLaserCharges(_weaponData.CurrentLaserCharges - 1);
+                _signalBus.Fire(new LaserFiredSignal());
+                await Pausable.Delay(_laserDelay, _gameFlow, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
     private void OnHandleRocket(CreatedSignal<Rocket> signal)
     {
-        Rocket rocket = (Rocket)signal.Body;
+        Rocket rocket = signal.Body;
         _rockets.Add(rocket);
         rocket.Wrapped += OnHandleWrappedRocket;
     }
@@ -140,7 +227,7 @@ public sealed class WeaponService : IDisposable
     private void OnHandleWrappedRocket(PhysicBody body)
     {
         FreedRocket(body);
-        _signalBus.Fire(new ReleaseSignal<Rocket>(body));
+        _signalBus.Fire(new ReleaseSignal<Rocket>((Rocket)body));
     }
 
     private void FreedRocket(PhysicBody body)

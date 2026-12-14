@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Zenject;
 
@@ -13,11 +14,13 @@ public sealed class Spawner : MonoBehaviour
     private Pool<Laser> _laserPool;
 
     private SignalBus _signalBus;
+    private Dictionary<BodyType, EnemyConfig> _enemyConfigs;
 
     [Inject]
-    public void Construct(SignalBus signalBus, PoolContainer pools)
+    public void Construct(SignalBus signalBus, PoolContainer pools, Dictionary<BodyType, EnemyConfig> enemyConfigs)
     {
         _signalBus = signalBus;
+        _enemyConfigs = enemyConfigs;
 
         _smallAsteroidPool = pools.SmallAsteroidPool;
         _bigAsteroidPool = pools.BigAsteroidPool;
@@ -119,7 +122,7 @@ public sealed class Spawner : MonoBehaviour
             var sa = Create(bigAsteroid, _smallAsteroidPool);
             sa.transform.RotateAround(sa.Position, Vector3.forward, startAngle);
             startAngle-=step;
-            _signalBus.Fire(new CreatedSignal<BigAsteroid>(sa));
+            _signalBus.Fire(new CreatedSignal<SmallAsteroid>(sa));
         }
     }
 
@@ -135,9 +138,10 @@ public sealed class Spawner : MonoBehaviour
         _signalBus.Fire(new CreatedSignal<Laser>(laser));
     }
 
-    private PhysicBody Create<T>(IPositionProvider point, Pool<T> pool) where T : PhysicBody
+    private T Create<T>(IPositionProvider point, Pool<T> pool) where T : PhysicBody
     {
         var spawnedObject = pool.Get();
+        spawnedObject.BindEnemyConfig(_enemyConfigs);
         spawnedObject.PlaceAt(point);
         return spawnedObject;
     }

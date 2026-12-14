@@ -1,9 +1,9 @@
 ﻿public class CreatedSignal<T> where T : PhysicBody
 {
-    public CreatedSignal(PhysicBody body)
+    public CreatedSignal(T body)
     {
         Body = body;
     }
 
-    public PhysicBody Body { get; }
+    public T Body { get; }
 }
